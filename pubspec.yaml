@@ -9,7 +9,9 @@ environment:
 dependencies:
   convert: '^3.1.2'
   crypto: '^3.0.1'
-  encrypt: '^5.0.3'
+  encrypt:
+    git:
+      url: 'https://github.com/reloved/encrypt.git'
   fake_async: '^1.3.0'
   intl: '>=0.18.0<1.0.0'
   json_class: '^3.0.1'
@@ -17,7 +19,7 @@ dependencies:
   logging: '^1.3.0'
   meta: '^1.12.0'
   petitparser: '^6.0.1'
-  pointycastle: '^3.9.1'
+  pointycastle: '^4.0.0'
   quiver: '^3.2.2'
   rxdart: '^0.28.0'
   yaon: '^1.1.4+10'
