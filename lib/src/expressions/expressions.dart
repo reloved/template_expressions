@@ -24,14 +24,29 @@ abstract class Expression {
   String toTokenString();
 
   static final ExpressionParser _parser = ExpressionParser();
+  static final Parser<Expression> _endParser = _parser.expression.end();
+
+  /// Parsed expressions by source. Expressions are immutable, and the same
+  /// sources are parsed over and over when templates and widgets rebuild.
+  static final Map<String, Expression?> _cache = {};
+  static const _cacheLimit = 2048;
 
   static Expression? tryParse(String formattedString) {
-    final result = _parser.expression.end().parse(formattedString);
-    return result is Success ? result.value : null;
+    if (_cache.containsKey(formattedString)) {
+      return _cache[formattedString];
+    }
+
+    final result = _endParser.parse(formattedString);
+    final expression = result is Success ? result.value : null;
+    if (_cache.length >= _cacheLimit) {
+      _cache.remove(_cache.keys.first);
+    }
+    _cache[formattedString] = expression;
+    return expression;
   }
 
   static Expression parse(String formattedString) =>
-      _parser.expression.end().parse(formattedString).value;
+      tryParse(formattedString) ?? _endParser.parse(formattedString).value;
 }
 
 abstract class SimpleExpression implements Expression {

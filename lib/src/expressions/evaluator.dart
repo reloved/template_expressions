@@ -83,6 +83,10 @@ class ExpressionEvaluator {
 
   static final Logger _logger = Logger('ExpressionEvaluator');
 
+  /// Marks contexts created by [eval] so nested evaluations reuse them
+  /// instead of copying the context and functions for every sub-expression.
+  static final Expando<bool> _ownContexts = Expando('ExpressionEvaluator');
+
   final List<MemberAccessor> memberAccessors;
 
   dynamic eval(
@@ -91,8 +95,12 @@ class ExpressionEvaluator {
     void Function(String key, dynamic value)? onValueAssigned,
   }) {
     dynamic result;
-    final ctx = Map<String, dynamic>.from(context);
-    _delegate.forEach((key, value) => ctx.putIfAbsent(key, () => value));
+    var ctx = context;
+    if (_ownContexts[context] != true) {
+      ctx = Map<String, dynamic>.from(context);
+      _delegate.forEach((key, value) => ctx.putIfAbsent(key, () => value));
+      _ownContexts[ctx] = true;
+    }
 
     if (expression is Literal) {
       result = evalLiteral(expression, ctx);
@@ -130,7 +138,8 @@ class ExpressionEvaluator {
     }
 
     _logger.finest(
-      '[eval]: evaluated.... [${expression.toTokenString()}] => [$result]',
+      () =>
+          '[eval]: evaluated.... [${expression.toTokenString()}] => [$result]',
     );
     return result;
   }
@@ -176,7 +185,9 @@ class ExpressionEvaluator {
   }) {
     final obj = eval(expression.object, context);
 
-    _logger.finest('[evalMemberExpression]: [${expression.property.name}]');
+    _logger.finest(
+      () => '[evalMemberExpression]: [${expression.property.name}]',
+    );
     return getMember(obj, expression.property.name, nullable: nullable);
   }
 
@@ -202,7 +213,7 @@ class ExpressionEvaluator {
     final arguments =
         expression.arguments.map((e) => eval(e, context)).toList();
 
-    _logger.finest('[evalCallExpression]: [${expression.callee}]');
+    _logger.finest(() => '[evalCallExpression]: [${expression.callee}]');
 
     try {
       return Function.apply(callee, arguments);
